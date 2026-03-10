@@ -1,0 +1,29 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'db.php';
+$conn = db_connect();
+$res = $conn->query("SELECT * FROM events ORDER BY start_datetime ASC");
+header('Content-Type: text/calendar; charset=utf-8');
+header('Content-Disposition: inline; filename=events.ics');
+echo "BEGIN:VCALENDAR\r\n";
+echo "VERSION:2.0\r\n";
+echo "PRODID:-//SDA Church of Palkan//SDA Management System//EN\r\n";
+while ($ev = $res->fetch_assoc()) {
+  $dtstart = (new DateTime($ev['start_datetime']))->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis\Z');
+  $dtend = $ev['end_datetime'] ? (new DateTime($ev['end_datetime']))->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis\Z') : $dtstart;
+  $uid = 'event-' . $ev['id'] . '@sda.local';
+  $title = str_replace(["\r","\n"], ' ', $ev['title']);
+  $desc = str_replace(["\r","\n"], ' ', (string)$ev['description']);
+  $loc = str_replace(["\r","\n"], ' ', (string)$ev['location']);
+  echo "BEGIN:VEVENT\r\n";
+  echo "UID:$uid\r\n";
+  echo "DTSTAMP:" . gmdate('Ymd\THis\Z') . "\r\n";
+  echo "DTSTART:$dtstart\r\n";
+  echo "DTEND:$dtend\r\n";
+  echo "SUMMARY:" . addcslashes($title, ",;") . "\r\n";
+  if ($desc) echo "DESCRIPTION:" . addcslashes($desc, ",;") . "\r\n";
+  if ($loc) echo "LOCATION:" . addcslashes($loc, ",;") . "\r\n";
+  echo "END:VEVENT\r\n";
+}
+echo "END:VCALENDAR\r\n";
+
